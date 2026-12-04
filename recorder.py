@@ -152,6 +152,7 @@ class App(tk.Tk):
         self.stop_btn.pack(fill='x', pady=(10, 4), **pad)
         self.auto_tr = tk.BooleanVar(value=True)
         ttk.Checkbutton(self, text='강의 녹음을 끝내면 바로 글로 바꾸기', variable=self.auto_tr).pack(anchor='w', **pad)
+        ttk.Button(self, text='이미 있는 녹음 파일 글로 바꾸기', style='Sub.TButton', command=self.transcribe_file).pack(anchor='w', pady=(6, 0), **pad)
         self.msg = tk.Label(self, text='', bg=C['bg'], fg=C['blue'], font=(FONT, 9, 'bold'), wraplength=440, justify='left')
         self.msg.pack(anchor='w', pady=(4, 14), **pad)
 
@@ -259,7 +260,20 @@ class App(tk.Tk):
         txt = out.with_suffix('.txt')
         done = txt.exists() and txt.stat().st_size > 0
         err = '\n'.join(tail)[-400:]
-        self.after(0, lambda: self.msg.config(text=f'저장 끝: {txt.relative_to(self.base())} (녹음과 같은 폴더)' if done else f'글 변환 실패. setup.bat을 다시 실행해 본다.\n{err}'))
+        self.after(0, lambda: self.msg.config(text=f'저장 끝: {self.rel(txt)} (녹음과 같은 폴더)' if done else f'글 변환 실패. setup.bat을 다시 실행해 본다.\n{err}'))
+
+    def rel(self, p):
+        try:
+            return p.relative_to(self.base())
+        except ValueError:
+            return p
+
+    def transcribe_file(self):   # 이미 있는 녹음 파일을 글로 바꾼다(변환이 실패했을 때 다시 하기)
+        f = filedialog.askopenfilename(initialdir=self.dir.get() if os.path.isdir(self.dir.get()) else None, title='글로 바꿀 녹음 파일',
+                                       filetypes=[('녹음 파일', '*.m4a *.mp3 *.wav *.mp4 *.aac *.ogg'), ('모든 파일', '*.*')])
+        if f and not self.proc and not self.rec:
+            self.msg.config(text='글로 바꾸는 중… (창을 닫지 않는다)')
+            threading.Thread(target=self.transcribe, args=(pathlib.Path(f),), daemon=True).start()
 
     def play_test(self):
         if self.last_test and self.last_test.exists():

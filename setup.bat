@@ -18,7 +18,7 @@ echo Using: %PY%
 > python_path.txt echo %PY%
 echo [2/3] Installing packages...
 "%PY%" -m pip install --upgrade pip
-"%PY%" -m pip install pyaudiowpatch faster-whisper imageio-ffmpeg
+"%PY%" -m pip install --upgrade pyaudiowpatch faster-whisper imageio-ffmpeg av
 if errorlevel 1 (
   echo.
   echo ERROR: package install failed. Check the internet connection and run setup.bat again.

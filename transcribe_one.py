@@ -40,7 +40,11 @@ if model is None:
 wav = os.path.join(tempfile.gettempdir(), "lms_rec_tmp.wav")
 subprocess.run([FFMPEG, "-y", "-loglevel", "error", "-i", str(src), "-af", "loudnorm=I=-16:LRA=11:TP=-1.5",
                 "-ac", "1", "-ar", "16000", wav], check=True, creationflags=0x08000000)
-segs, info = model.transcribe(wav, language="ko", vad_filter=False, condition_on_previous_text=False, beam_size=5)
+# av(PyAV) 버전 문제를 피하려고 파일 대신 소리 배열을 직접 넘긴다
+import wave, numpy as np
+with wave.open(wav, "rb") as w:
+    audio = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype(np.float32) / 32768.0
+segs, info = model.transcribe(audio, language="ko", vad_filter=False, condition_on_previous_text=False, beam_size=5)
 out = src.with_suffix(".txt")
 tmp = out.with_suffix(".txt.part")
 with open(tmp, "w", encoding="utf-8") as f:
